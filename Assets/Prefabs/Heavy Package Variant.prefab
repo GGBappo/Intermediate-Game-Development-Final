@@ -17,6 +17,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 4082c36cdcb8fad4d931563800ff1bed, type: 2}
     - target: {fileID: 3247646607786211601, guid: 832140eef807d0742ba6884e626d4ab4, type: 3}
+      propertyPath: packageHealth
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 3247646607786211601, guid: 832140eef807d0742ba6884e626d4ab4, type: 3}
       propertyPath: packageThreshold
       value: 2.2
       objectReference: {fileID: 0}
