@@ -158,5 +158,5 @@ MonoBehaviour:
   packageData: {fileID: 11400000, guid: dac2a00b7f105a945a3ed1d9be646d40, type: 2}
   packageRigidbody: {fileID: 4884535238777069840}
   checkPoint: {fileID: 0}
-  packageHealth: 0
+  packageHealth: 10
   crashModifier: 0

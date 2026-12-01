@@ -10,6 +10,7 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private TextMeshProUGUI totalDamageTakenText;
     [SerializeField] private TextMeshProUGUI winOrLoseText;
 
+
     private void Update()
     {
         UpdateDamageTakenText();
