@@ -4954,6 +4954,7 @@ MonoBehaviour:
   totalDamageTakenText: {fileID: 1969276888}
   winOrLoseText: {fileID: 494156883}
   pauseScreen: {fileID: 2107821731}
+  popupFont: {fileID: 11400000, guid: 993aa3f10a5e07f4b93447f02bcb28c1, type: 2}
 --- !u!1001 &1360130632
 PrefabInstance:
   m_ObjectHideFlags: 0
