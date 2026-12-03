@@ -155,16 +155,47 @@ public class DeliveryPlayModeTests
     }
 
     [Test]
-    public void DestroyedPackage_IsRemovedAndCountsAsFailedCargo()
+    public void DestroyedPackage_RemainsActiveAndCountedOnlyOnce()
+    {
+        int popupEvents = 0;
+        manager.OnPackageDestroyed += pkg => popupEvents++;
+
+        MethodInfo takeDamage = typeof(Package).GetMethod(
+            "TakeDamage", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(takeDamage);
+        takeDamage.Invoke(spawnedPackage, new object[] { 100f });
+        takeDamage.Invoke(spawnedPackage, new object[] { 30f });
+
+        Assert.AreEqual(1, manager.ActivePackages.Count);
+        Assert.IsTrue(spawnedPackage.IsDestroyed);
+        Assert.AreEqual(0f, spawnedPackage.PackageHealth);
+        Assert.AreEqual(1, manager.TotalPackagesDestroyed);
+        Assert.AreEqual(1, popupEvents);
+        Assert.AreEqual(0, manager.DeliveriesCompleted);
+        Assert.AreEqual(0, manager.CalculateRating());
+        Assert.IsFalse(manager.IsMissionFinished);
+        Assert.AreEqual(1f, Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator DestroyedPackage_CanStillBeDeliveredToCorrectCheckpoint()
     {
         MethodInfo takeDamage = typeof(Package).GetMethod(
             "TakeDamage", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(takeDamage);
         takeDamage.Invoke(spawnedPackage, new object[] { 100f });
+        Assert.AreEqual(1, manager.ActivePackages.Count);
+
+        Rigidbody body = spawnedPackage.GetComponent<Rigidbody>();
+        body.position = correctCheckpoint.transform.position;
+        Physics.SyncTransforms();
+        yield return new WaitForFixedUpdate();
 
         Assert.AreEqual(0, manager.ActivePackages.Count);
+        Assert.AreEqual(1, manager.DeliveriesCompleted);
         Assert.AreEqual(1, manager.TotalPackagesDestroyed);
+        Assert.AreEqual(0f, manager.TotalRemainingHealth);
         Assert.AreEqual(0, manager.CalculateRating());
-        Assert.AreEqual(0f, Time.timeScale);
+        Assert.IsTrue(manager.IsMissionFinished);
     }
 }
