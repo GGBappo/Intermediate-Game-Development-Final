@@ -36,13 +36,29 @@ This branch includes an initial automated test suite for the Intermediate Game D
 - A package entering its assigned trigger checkpoint completes delivery.
 - Entering the wrong checkpoint does not complete delivery.
 - Package damage forwards an event, updates total damage and live rating.
-- Destroyed packages are removed, counted and assigned zero rating.
+- Ruined packages remain physically present, are counted only once, and have zero health.\n- Zero-health packages can still be delivered to their assigned checkpoints.
 
 The PlayMode tests construct temporary GameObjects, ScriptableObjects, Rigidbody components and trigger colliders; they do not load or modify the playable scene. Tests restore `Time.timeScale` after each case.
 
 ## Notes
 
 - The test suite has **not been executed in the Unity Editor** from the GitHub integration. Passing results must be verified locally.
-- The current `CargoManager.DeliveriesCompleted` and `DeliveriesFailed` properties derive counts from `deliveries.Count` and `activePackages.Count`. These do not independently distinguish delivered versus destroyed packages; consider addressing this separately if the results UI requires accurate delivered/failed counts.
-- Package destruction is intentionally tested in PlayMode, where `Destroy(gameObject)` is supported.
+- `CargoManager.DeliveriesCompleted` now counts successful checkpoint deliveries, including ruined cargo delivered at zero HP. `DeliveriesFailed`/`TotalPackagesDestroyed` counts packages ruined at any point. These counts can overlap by design.
+- Zero-health packages are **not** destroyed as GameObjects; they remain until delivered. `CompleteDelivery()` performs the scene removal.
 - The tests use reflection to configure existing private fields rather than changing production APIs solely for testing.
+
+## Gameplay regression review (December 3, 2026)
+
+Updated production scripts: `Package`, `CargoManager`, `PlayerStats`, `Timer`, `CheckPoint`, `DrivingPause`, `PackageRatingUI`, and `Package_SO`.
+
+- At 0 HP, package damage stops and a one-time destroyed event fires; the package stays deliverable.
+- The HUD shows `<package name> destroyed` for 2.5 seconds using unscaled time. The PlayerStats component automatically adds a popup under the existing Canvas; an optional TMP text can be assigned in the Inspector instead.
+- Ruined packages increment **Packages Destroyed** once when ruined, while **Packages Delivered** increments only at a checkpoint.
+- Zero-health deliveries award no health toward the live star rating, but satisfy the destination requirement.
+- Mission completion now waits until all cargo reaches its checkpoints (or the timer expires) and cannot trigger twice.
+- The timer stops after completion; missing pause-panel references no longer cause a second controller to consume Escape.
+- Ending-screen outcome is a win only for a completed, non-timeout run with no destroyed cargo.
+
+**Manual scene smoke test:** Start TestScene; verify three packages appear and three stars show. Damage one to 0 HP: confirm the popup appears once, the destroyed counter increases by one, and the physical package stays in the vehicle. Deliver it to its assigned checkpoint: confirm the delivered counter increases and the destroyed counter remains unchanged. Deliver the others to trigger the ending screen. Restart and test pausing, resuming, and waiting for the timer to expire. Check Unity Console for missing-reference errors.
+
+**Validation caveat:** GitHub file inspection and source-level checks are not a substitute for compiling or running the game inside Unity; no Unity Editor runtime is available through the current GitHub connection.
