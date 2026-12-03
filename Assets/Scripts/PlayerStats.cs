@@ -1,4 +1,4 @@
-using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,15 +12,21 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private TextMeshProUGUI winOrLoseText;
     [SerializeField] private GameObject pauseScreen;
 
-    [Header("Destroyed Package Popup")]
-    [Tooltip("Optional. If unset, a temporary TMP message is created on the existing HUD Canvas.")]
-    [SerializeField] private TMP_Text destroyedPopupText;
-    [SerializeField, Min(0.1f)] private float popupDuration = 2.5f;
+    [Header("Destroyed Package Notification")]
+    [Tooltip("Optional notification component. One is created on this GameObject automatically if missing.")]
+    [SerializeField] private PackageDestroyedPopup destroyedPopup;
 
+    private readonly HashSet<Package> notifiedPackages = new HashSet<Package>();
     private bool isPaused;
     private float previousTimeScale = 1f;
-    private Coroutine popupRoutine;
-    private bool ownsPopup;
+
+    private void Awake()
+    {
+        if (destroyedPopup == null)
+            destroyedPopup = GetComponent<PackageDestroyedPopup>();
+        if (destroyedPopup == null)
+            destroyedPopup = gameObject.AddComponent<PackageDestroyedPopup>();
+    }
 
     private void OnEnable()
     {
@@ -30,80 +36,25 @@ public class PlayerStats : MonoBehaviour
 
     private void Start()
     {
-        // Ensure a new level is never loaded still frozen from the previous one.
         Time.timeScale = 1f;
         if (pauseScreen != null)
             pauseScreen.SetActive(false);
 
-        CreatePopupIfNeeded();
-        if (destroyedPopupText != null)
-            destroyedPopupText.gameObject.SetActive(false);
-    }
-
-    private void CreatePopupIfNeeded()
-    {
-        if (destroyedPopupText != null || totalPackagesDestroyedText == null)
-            return;
-
-        Canvas canvas = totalPackagesDestroyedText.GetComponentInParent<Canvas>(true);
-        if (canvas == null)
-        {
-            Debug.LogWarning("No HUD Canvas found for the destroyed-package popup.", this);
-            return;
-        }
-
-        GameObject popupObject = new GameObject(
-            "Package Destroyed Popup",
-            typeof(RectTransform),
-            typeof(CanvasRenderer),
-            typeof(TextMeshProUGUI));
-
-        popupObject.transform.SetParent(canvas.transform, false);
-        popupObject.transform.SetAsLastSibling();
-
-        TextMeshProUGUI popup = popupObject.GetComponent<TextMeshProUGUI>();
-        popup.font = totalPackagesDestroyedText.font;
-        popup.fontSize = 40f;
-        popup.color = new Color(1f, 0.45f, 0.3f, 1f);
-        popup.alignment = TextAlignmentOptions.Center;
-        popup.raycastTarget = false;
-        popup.text = "";
-
-        RectTransform rect = popup.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 0.78f);
-        rect.anchorMax = new Vector2(0.5f, 0.78f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(900f, 110f);
-
-        destroyedPopupText = popup;
-        ownsPopup = true;
+        // CargoManager.Awake may run before this object's event subscription.
+        // Recover notifications for packages that began the scene at zero HP.
+        if (cargoManager != null)
+            foreach (Package package in cargoManager.ActivePackages)
+                if (package != null && package.IsDestroyed)
+                    OnPackageDestroyed(package);
     }
 
     private void OnPackageDestroyed(Package package)
     {
-        if (package == null)
+        if (package == null || !notifiedPackages.Add(package))
             return;
 
-        CreatePopupIfNeeded();
-        if (destroyedPopupText == null)
-            return;
-
-        if (popupRoutine != null)
-            StopCoroutine(popupRoutine);
-
-        destroyedPopupText.text = $"{package.PackageName} destroyed";
-        destroyedPopupText.gameObject.SetActive(true);
-        popupRoutine = StartCoroutine(HidePopupAfterDelay());
-    }
-
-    private IEnumerator HidePopupAfterDelay()
-    {
-        // Still disappears if the player pauses while the popup is visible.
-        yield return new WaitForSecondsRealtime(popupDuration);
-        if (destroyedPopupText != null)
-            destroyedPopupText.gameObject.SetActive(false);
-        popupRoutine = null;
+        if (destroyedPopup != null)
+            destroyedPopup.Show(package.PackageName);
     }
 
     private void Update()
@@ -118,8 +69,8 @@ public class PlayerStats : MonoBehaviour
                 totalDamageTakenText.text = $"Damage Taken: {Mathf.RoundToInt(cargoManager.TotalDamageTaken)}";
 
             if (winOrLoseText != null && cargoManager.IsMissionFinished)
-                winOrLoseText.text = cargoManager.MissionTimedOut || cargoManager.TotalPackagesDestroyed > 0
-                    ? "You Lose!" : "You Win!";
+                winOrLoseText.text = cargoManager.MissionTimedOut ||
+                    cargoManager.TotalPackagesDestroyed > 0 ? "You Lose!" : "You Win!";
         }
 
         if (Input.GetKeyDown(KeyCode.Escape) &&
@@ -172,17 +123,5 @@ public class PlayerStats : MonoBehaviour
     {
         if (cargoManager != null)
             cargoManager.OnPackageDestroyed -= OnPackageDestroyed;
-
-        if (popupRoutine != null)
-        {
-            StopCoroutine(popupRoutine);
-            popupRoutine = null;
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (ownsPopup && destroyedPopupText != null)
-            Destroy(destroyedPopupText.gameObject);
     }
 }
