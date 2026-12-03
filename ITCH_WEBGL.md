@@ -44,4 +44,4 @@ The new `PackageDestroyedPopup` creates its own overlay canvas rather than attac
 
 ## Verification
 
-Sources were reviewed and changes committed on `Hassan-CarDev-Branch`. **Unity compilation, actual WebGL packaging, browser playtesting and automated tests have not been executed by this GitHub connector.** An actual playable ZIP requires running Unity locally or a successfully licensed GitHub Actions build.
+Sources were reviewed and changes committed on `Hassan-CarDev-Branch`. **The initial GitHub Actions build attempt failed before Unity launched because the repository has no `UNITY_LICENSE` secret or `UNITY_SERIAL` activation secret. The Unity compiler, WebGL packaging, browser playtesting, and automated tests have therefore not run.** An actual playable ZIP requires running Unity locally or a successfully licensed GitHub Actions build.
