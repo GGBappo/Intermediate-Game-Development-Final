@@ -1,15 +1,15 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class Timer : MonoBehaviour
 {
-    [SerializeField] CargoManager cargoManager;
-
-    [SerializeField] private float timeLimit = 300f; // 5 minutes
-    
-
-    [SerializeField] TMPro.TMP_Text timerText;
+    [SerializeField] private CargoManager cargoManager;
+    [SerializeField, Min(0f)] private float timeLimit = 300f;
+    [SerializeField] private TMP_Text timerText;
     [SerializeField] private GameObject timer;
+
+    private Coroutine timerRoutine;
 
     private void Start()
     {
@@ -18,22 +18,49 @@ public class Timer : MonoBehaviour
 
     public void StartTimer()
     {
-        timer.SetActive(true);
-        StartCoroutine(UpdateTimer());
+        if (timerRoutine != null)
+            StopCoroutine(timerRoutine);
+        if (timer != null)
+            timer.SetActive(true);
+        timerRoutine = StartCoroutine(UpdateTimer());
     }
 
-     public IEnumerator UpdateTimer()
+    public IEnumerator UpdateTimer()
     {
-        float remainingTime = timeLimit;
-        while (remainingTime > 0)
+        float remainingTime = Mathf.Max(0f, timeLimit);
+        while (remainingTime > 0f)
         {
-            timerText.text = $"Time Remaining: {Mathf.CeilToInt(remainingTime)}s";
-            yield return new WaitForSeconds(1f);
-            remainingTime -= 1f;
+            if (cargoManager != null && cargoManager.IsMissionFinished)
+            {
+                timerRoutine = null;
+                yield break;
+            }
+
+            if (timerText != null)
+                timerText.text = $"Time Remaining: {Mathf.CeilToInt(remainingTime)}s";
+
+            // deltaTime respects pause; unlike subtracting one second per yield,
+            // this remains accurate even when frame scheduling is irregular.
+            remainingTime = Mathf.Max(0f, remainingTime - Time.deltaTime);
+            yield return null;
         }
-        timerText.text = "Time's Up!";
-        //Freeze game
-        Time.timeScale = 0f;
-        cargoManager.ShowEndingScreen();
+
+        if (cargoManager != null && !cargoManager.IsMissionFinished)
+        {
+            if (timerText != null)
+                timerText.text = "Time's Up!";
+            cargoManager.ShowEndingScreen();
+        }
+
+        timerRoutine = null;
+    }
+
+    private void OnDisable()
+    {
+        if (timerRoutine != null)
+        {
+            StopCoroutine(timerRoutine);
+            timerRoutine = null;
+        }
     }
 }
