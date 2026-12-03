@@ -18,6 +18,16 @@ public class PackageDestroyedPopup : MonoBehaviour
     private RectTransform panelRect;
     private CanvasGroup panelGroup;
     private TMP_Text headline;
+    private TMP_Text subtitle;
+    [SerializeField] private TMP_FontAsset popupFont;
+
+    public void SetFont(TMP_FontAsset font)
+    {
+        if (font == null) return;
+        popupFont = font;
+        if (headline != null) headline.font = font;
+        if (subtitle != null) subtitle.font = font;
+    }
     private Coroutine displayRoutine;
 
     public string CurrentMessage => headline != null ? headline.text : string.Empty;
@@ -48,6 +58,9 @@ public class PackageDestroyedPopup : MonoBehaviour
     {
         if (canvasObject != null)
             return;
+
+        if (popupFont == null)
+            popupFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Katales Broken copy SDF");
 
         // Separate overlay guarantees visibility even if the results-screen
         // UI containing the stats text is currently inactive.
@@ -93,10 +106,11 @@ public class PackageDestroyedPopup : MonoBehaviour
             new Vector2(22f, 44f), new Vector2(-22f, -8f),
             40f, FontStyles.Bold, new Color(1f, 0.78f, 0.56f, 1f));
 
-        TMP_Text subtitle = MakeText(panel.transform, "Subtitle",
+        subtitle = MakeText(panel.transform, "Subtitle",
             new Vector2(22f, 8f), new Vector2(-22f, -58f),
             23f, FontStyles.Normal, new Color(0.86f, 0.93f, 0.95f, 1f));
         subtitle.text = "Cargo ruined — still deliverable at its checkpoint";
+        SetFont(popupFont);
 
         panel.SetActive(false);
     }
