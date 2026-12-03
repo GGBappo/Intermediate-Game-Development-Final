@@ -4,12 +4,17 @@ using UnityEngine.SceneManagement;
 public class DrivingPause : MonoBehaviour
 {
     [SerializeField] private GameObject pausePanel;
+    [SerializeField] private CargoManager cargoManager;
 
     private bool paused;
     private float previousTimeScale;
 
     private void Update()
     {
+        // This scene also uses PlayerStats for pausing. A DrivingPause component
+        // without a panel must not compete for the Escape key.
+        if (pausePanel == null || (cargoManager != null && cargoManager.IsMissionFinished))
+            return;
         if (!Input.GetKeyDown(KeyCode.Escape))
             return;
 
@@ -22,9 +27,7 @@ public class DrivingPause : MonoBehaviour
         previousTimeScale = Time.timeScale;
         Time.timeScale = 0f;
         paused = true;
-
-        if (pausePanel != null)
-            pausePanel.SetActive(true);
+        pausePanel.SetActive(true);
     }
 
     public void Resume()
@@ -32,23 +35,23 @@ public class DrivingPause : MonoBehaviour
         if (!paused)
             return;
 
-        Time.timeScale = previousTimeScale;
         paused = false;
-
         if (pausePanel != null)
             pausePanel.SetActive(false);
+        if (cargoManager == null || !cargoManager.IsMissionFinished)
+            Time.timeScale = previousTimeScale;
     }
 
     public void Restart()
     {
-        Resume();
+        paused = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     public void MainMenu()
     {
-        Resume();
+        paused = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene("MainMenu");
     }
