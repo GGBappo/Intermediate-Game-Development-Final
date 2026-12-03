@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Package_SO
   packagePrefab: {fileID: 7987048470904663041, guid: 6925e106cb240bd44843e2dda8a957e6, type: 3}
   packageName: New Head Phones
-  packageHealth: 35
+  packageHealth: 50
   crashModifier: 0.5
   floatModifier: 0.5
