@@ -53,7 +53,8 @@ public class PackageDestroyedPopup : MonoBehaviour
         // UI containing the stats text is currently inactive.
         canvasObject = new GameObject("Destroyed Cargo HUD Canvas",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        canvasObject.transform.SetParent(transform, false);
+        // Keep this as a root screen-space canvas, independent of UI parents.
+        canvasObject.transform.SetParent(null, false);
         canvasObject.transform.localScale = Vector3.one;
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
