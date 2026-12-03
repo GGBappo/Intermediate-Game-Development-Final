@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Package_SO
   packagePrefab: {fileID: 1382235333574873954, guid: 321f39c388ffe494388ce4b4c5fdd4ad, type: 3}
   packageName: HeavyWeights
-  packageHealth: 150
+  packageHealth: 50
   crashModifier: 0.9
   floatModifier: 0.2

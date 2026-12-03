@@ -133,7 +133,7 @@ public class CargoManager : MonoBehaviour
             Debug.Log($"Mission complete! Rating: {rating} stars.");
             Debug.Log($"Total damage taken: {totalDamageTaken}");
 
-            endingScreen.SetActive(true);
+            ShowEndingScreen();
             Time.timeScale = 0f;
         }
     }
@@ -190,5 +190,10 @@ public class CargoManager : MonoBehaviour
         );
 
         return Mathf.CeilToInt(healthPercentage * 3);
+    }
+
+    public void ShowEndingScreen()
+    {
+        endingScreen.SetActive(true);
     }
 }
