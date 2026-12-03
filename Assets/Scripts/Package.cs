@@ -4,90 +4,89 @@ using UnityEngine;
 public class Package : MonoBehaviour
 {
     [Range(0f, 10f)]
-    public float packageThreshold = 3f; // Threshold for high-speed collision
-
-    public float damageCoolDown = 1f; // Cooldown time between damage applications
-    private float lastDamageTime = -99f; // Time of the last damage application
+    public float packageThreshold = 3f;
+    public float damageCoolDown = 1f;
+    private float lastDamageTime = -99f;
 
     [SerializeField] private Package_SO packageData;
     [SerializeField] private Rigidbody packageRigidbody;
     [SerializeField] private CheckPoint checkPoint;
 
-    [Header("SO matching")]
-    string packageName;
+    private string packageName;
     public float packageHealth;
     public float crashModifier;
-    float floatModifier;
-    bool isDestroyed = false;
+    private float floatModifier;
+    private bool isDestroyed;
     private int damageTaken;
 
-    [Tooltip("Events triggered when the package takes damage.")]
+    // "Destroyed" describes the cargo's condition, not the GameObject's lifetime.
+    // A ruined package stays physically present so it can still reach its checkpoint.
+    public bool IsDestroyed => isDestroyed;
+    public float PackageHealth => packageHealth;
+    public Package_SO PackageData => packageData;
+    public CheckPoint CheckPoint => checkPoint;
+    public int DamageTaken => damageTaken;
+    public string PackageName => !string.IsNullOrEmpty(packageName)
+        ? packageName
+        : (packageData != null && !string.IsNullOrEmpty(packageData.packageName)
+            ? packageData.packageName : gameObject.name);
 
     public event Action<float> onPackageDamaged;
-    //public properties to expose packageHealth and packageData safely
-    public float PackageHealth => packageHealth;
-    //public property to expose packageData safely
-    public Package_SO PackageData => packageData;
-    //public property to expose checkPoint safely
-    public CheckPoint CheckPoint => checkPoint;
-    //public property to expose isDestroyed safely
-    public int DamageTaken => damageTaken;
     public event Action<Package> onPackageDestroyed;
 
     private void Awake()
     {
-        if(packageRigidbody == null)
-        {
+        if (packageRigidbody == null)
             packageRigidbody = GetComponent<Rigidbody>();
+
+        if (packageData == null)
+        {
+            Debug.LogError($"Package '{name}' has no Package_SO assigned.", this);
+            enabled = false;
+            return;
         }
 
         packageName = packageData.packageName;
-        packageHealth = packageData.packageHealth;
-        crashModifier = packageData.crashModifier;
-        floatModifier = packageData.floatModifier;
+        packageHealth = Mathf.Max(0f, packageData.packageHealth);
+        crashModifier = Mathf.Max(0f, packageData.crashModifier);
+        floatModifier = Mathf.Max(0.01f, packageData.floatModifier);
 
-        packageRigidbody.mass *= floatModifier; // Adjust the mass of the Rigidbody based on the floatModifier
+        if (packageRigidbody != null)
+            packageRigidbody.mass *= floatModifier;
+        else
+            Debug.LogWarning($"Package '{name}' is missing a Rigidbody.", this);
+
+        // Assets configured with zero health begin ruined but remain deliverable.
+        if (packageHealth <= 0f)
+            DestroyPackage();
     }
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.relativeVelocity.magnitude*crashModifier >= packageThreshold)
-        {
-            if(Time.time - lastDamageTime < damageCoolDown)
-            {
-                Debug.Log($"Damage cooldown active. Time since last damage: {Time.time - lastDamageTime}s");
-                return; // Exit if the cooldown period has not passed
-            }
-            lastDamageTime = Time.time; // Update the last damage time
+        if (isDestroyed)
+            return;
 
-            float damage = collision.relativeVelocity.magnitude * crashModifier;
+        float impact = collision.relativeVelocity.magnitude * crashModifier;
+        if (impact < packageThreshold || Time.time - lastDamageTime < damageCoolDown)
+            return;
 
-            TakeDamage(damage);
-
-            Debug.Log($"Hit {collision.gameObject.name}, speed {collision.relativeVelocity.magnitude}, modifier {crashModifier}");
-        }
+        lastDamageTime = Time.time;
+        TakeDamage(impact);
     }
-
 
     private void TakeDamage(float damage)
     {
-        if (isDestroyed || packageHealth <= 0f)
+        if (isDestroyed || packageHealth <= 0f || damage <= 0f)
             return;
 
         float appliedDamage = Mathf.Min(damage, packageHealth);
-
-        packageHealth -= appliedDamage;
-        packageHealth = Mathf.Max(0f, Mathf.Round(packageHealth));
-
+        packageHealth = Mathf.Max(0f, Mathf.Round(packageHealth - appliedDamage));
         damageTaken += Mathf.RoundToInt(appliedDamage);
+
         onPackageDamaged?.Invoke(appliedDamage);
 
-        Debug.Log($"Package {packageName} took {appliedDamage} damage. Remaining health: {packageHealth}");
-
         if (packageHealth <= 0f)
-        {
             DestroyPackage();
-        }
     }
 
     private void DestroyPackage()
@@ -97,12 +96,10 @@ public class Package : MonoBehaviour
 
         isDestroyed = true;
         packageHealth = 0f;
-
+        Debug.Log($"Package {PackageName} destroyed (still deliverable).", this);
         onPackageDestroyed?.Invoke(this);
 
-        Debug.Log($"Package {packageName} is destroyed!");
-
-        Destroy(gameObject);
+        // DO NOT Destroy(gameObject) here. The checkpoint owns delivery/removal.
     }
 
     public void SetDestination(CheckPoint destination)
