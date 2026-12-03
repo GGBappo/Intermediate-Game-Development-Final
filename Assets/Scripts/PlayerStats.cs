@@ -30,6 +30,8 @@ public class PlayerStats : MonoBehaviour
 
     private void Start()
     {
+        // Ensure a new level is never loaded still frozen from the previous one.
+        Time.timeScale = 1f;
         if (pauseScreen != null)
             pauseScreen.SetActive(false);
 
