@@ -15,6 +15,8 @@ public class PlayerStats : MonoBehaviour
     [Header("Destroyed Package Notification")]
     [Tooltip("Optional notification component. One is created on this GameObject automatically if missing.")]
     [SerializeField] private PackageDestroyedPopup destroyedPopup;
+    [Tooltip("Font for both popup lines. Defaults to the game's Katales Broken SDF font.")]
+    [SerializeField] private TMP_FontAsset popupFont;
 
     private readonly HashSet<Package> notifiedPackages = new HashSet<Package>();
     private bool isPaused;
@@ -26,6 +28,9 @@ public class PlayerStats : MonoBehaviour
             destroyedPopup = GetComponent<PackageDestroyedPopup>();
         if (destroyedPopup == null)
             destroyedPopup = gameObject.AddComponent<PackageDestroyedPopup>();
+
+        if (destroyedPopup != null && popupFont != null)
+            destroyedPopup.SetFont(popupFont);
     }
 
     private void OnEnable()
