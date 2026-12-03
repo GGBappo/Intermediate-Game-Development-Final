@@ -65,7 +65,7 @@ public static class ItchWebGLBuild
         if (File.Exists(ArchivePath))
             File.Delete(ArchivePath);
 
-        using (ZipArchive archive = ZipFile.Open(ArchivePath, ZipArchiveMode.Create))
+        using (ZipArchive archive = ZipFile.Open(ArchivePath, System.IO.Compression.ZipArchiveMode.Create))
         {
             foreach (string file in Directory.GetFiles(BuildFolder, "*", SearchOption.AllDirectories))
             {
@@ -73,7 +73,7 @@ public static class ItchWebGLBuild
                     .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace('\\', '/');
 
-                archive.CreateEntryFromFile(file, entryName, CompressionLevel.Optimal);
+                archive.CreateEntryFromFile(file, entryName, System.IO.Compression.CompressionLevel.Optimal);
             }
         }
 
