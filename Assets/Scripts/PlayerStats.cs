@@ -116,7 +116,12 @@ public class PlayerStats : MonoBehaviour
     public void OnQuitClicked()
     {
         Time.timeScale = 1f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Browsers cannot quit a tab through Application.Quit().
+        SceneManager.LoadScene("MainMenu");
+#else
         Application.Quit();
+#endif
     }
 
     private void OnDisable()
